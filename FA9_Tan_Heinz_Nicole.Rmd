@@ -1,0 +1,394 @@
+---
+title: "Formative Assessment 9: Conditional Distributions and Stochastic Independence"
+author: "Heinz Nicole Tan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    number_sections: true
+---
+
+# Introduction
+
+This assessment uses simulated data to apply the concepts of stochastic independence, sums of independent random variables, and conditional distributions. I used simulated data so that the probability distributions and their parameters are clear. The data were generated in R, and I used a fixed seed so the results can be reproduced.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+set.seed(1110)
+```
+
+# Dataset Description or Simulation Design
+
+Four small simulations will be used for the different parts of this assessment.
+
+- For Part 1, `X` represents daily hours of sleep and `Y` represents the number of glasses of water consumed in a day. They are generated independently from normal distributions.
+- For Part 2, `X` follows a Poisson distribution and `Y` follows a binomial distribution. They are generated independently.
+- For Part 3, `X` represents a student's main study method and `Y` represents whether the student passed. Both variables are discrete. The chance of passing depends on the study method.
+- For Part 4, `Y` represents study hours and `X` represents an exam score. Both variables are continuous, and exam score tends to increase as study hours increase, with some random variation.
+
+# Stochastic Independence
+
+## a) Description of the variables
+
+For this part, I generated 1,000 observations for each variable.
+
+- `X` is daily hours of sleep, generated from a normal distribution with mean 7 hours and standard deviation 1 hour.
+- `Y` is the number of glasses of water consumed in a day, generated from a normal distribution with mean 6 glasses and standard deviation 1.5 glasses.
+
+The two variables were generated separately, so the value of one does not affect the value of the other in this simulation.
+
+```{r part1-data}
+n1 <- 1000
+
+X1 <- rnorm(n1, mean = 7, sd = 1)
+Y1 <- rnorm(n1, mean = 6, sd = 1.5)
+
+part1_data <- data.frame(Sleep_Hours = X1, Water_Glasses = Y1)
+
+head(part1_data)
+```
+
+## b) Examining the relationship
+
+I used a scatterplot and the correlation coefficient to check whether there is a noticeable relationship between the variables.
+
+```{r part1-relationship}
+plot(X1, Y1,
+     main = "Daily Sleep Hours and Water Consumption",
+     xlab = "Hours of Sleep",
+     ylab = "Glasses of Water",
+     pch = 19,
+     col = "steelblue")
+
+correlation1 <- cor(X1, Y1)
+correlation1
+```
+
+The scatterplot should show points spread out without a clear upward or downward pattern. The correlation coefficient gives a numerical summary of the linear relationship. A value close to zero suggests a weak linear relationship, although correlation by itself does not prove independence.
+
+## c) Joint and marginal distributions
+
+Since the variables are continuous, I used histograms to look at their marginal distributions and a scatterplot to look at their joint distribution.
+
+```{r part1-distributions}
+par(mfrow = c(1, 2))
+
+hist(X1, probability = TRUE,
+     main = "Marginal Distribution of X",
+     xlab = "Hours of Sleep",
+     col = "lightblue",
+     border = "white")
+lines(density(X1), lwd = 2)
+
+hist(Y1, probability = TRUE,
+     main = "Marginal Distribution of Y",
+     xlab = "Glasses of Water",
+     col = "lightgreen",
+     border = "white")
+lines(density(Y1), lwd = 2)
+
+par(mfrow = c(1, 1))
+```
+
+To get a simple empirical comparison of the joint and marginal probabilities, I divided both variables into groups and compared the joint proportions with the products of their marginal proportions. This is an approximation because the variables are continuous.
+
+```{r part1-factorization}
+x_group <- cut(X1, breaks = 5)
+y_group <- cut(Y1, breaks = 5)
+
+joint_prop <- prop.table(table(x_group, y_group))
+x_marginal <- prop.table(table(x_group))
+y_marginal <- prop.table(table(y_group))
+
+product_marginals <- outer(x_marginal, y_marginal)
+difference <- abs(joint_prop - product_marginals)
+
+max(difference)
+```
+
+## d) Factorization criterion and interpretation
+
+For two continuous random variables to be independent, their joint density must satisfy
+
+\[
+f_{X,Y}(x,y) = f_X(x)f_Y(y).
+\]
+
+In this simulation, `X` and `Y` were generated independently. The scatterplot and correlation coefficient can be used as supporting evidence, while the comparison above checks whether the joint proportions are reasonably close to the products of the marginal proportions.
+
+The maximum difference is an empirical approximation and may not be exactly zero because the data are a finite random sample. Overall, the simulation is consistent with independence because the variables were generated separately and there is no intended relationship between them.
+
+# Sums of Independent Random Variables
+
+## a) Probability distributions
+
+For this part, I used the following independent random variables:
+
+- `X` follows a Poisson distribution with parameter \(\lambda = 4\).
+- `Y` follows a binomial distribution with \(n = 10\) and \(p = 0.3\).
+
+For a Poisson random variable, the expected value and variance are both equal to \(\lambda\). For a binomial random variable, the expected value is \(np\), and the variance is \(np(1-p)\).
+
+## b) Generating observations
+
+I generated 5,000 observations from each distribution. Since the two variables are generated in separate random-generation commands, they are independent in this simulation.
+
+```{r part2-data}
+n2 <- 5000
+
+X2 <- rpois(n2, lambda = 4)
+Y2 <- rbinom(n2, size = 10, prob = 0.3)
+
+S <- X2 + Y2
+
+head(data.frame(X = X2, Y = Y2, S = S))
+```
+
+## c) Distribution of the sum
+
+The random variable is defined as
+
+\[
+S = X + Y.
+\]
+
+I used a histogram to examine the simulated distribution of the sum.
+
+```{r part2-histogram}
+hist(S,
+     breaks = 20,
+     probability = TRUE,
+     main = "Simulated Distribution of S = X + Y",
+     xlab = "Values of S",
+     col = "lightblue",
+     border = "white")
+lines(density(S), lwd = 2)
+```
+
+## d) Theoretical and simulated expected values and variances
+
+The theoretical expected value of the sum is
+
+\[
+E(S) = E(X) + E(Y) = 4 + (10)(0.3) = 7.
+\]
+
+Because `X` and `Y` are independent, the theoretical variance is
+
+\[
+Var(S) = Var(X) + Var(Y)
+= 4 + 10(0.3)(0.7) = 6.1.
+\]
+
+I compared these theoretical values with the values from the simulated data.
+
+```{r part2-comparison}
+theoretical_mean_S <- 4 + (10 * 0.3)
+theoretical_var_S <- 4 + (10 * 0.3 * (1 - 0.3))
+
+simulated_mean_S <- mean(S)
+simulated_var_S <- var(S)
+
+comparison_part2 <- data.frame(
+  Measure = c("Expected Value", "Variance"),
+  Theoretical = c(theoretical_mean_S, theoretical_var_S),
+  Simulated = c(simulated_mean_S, simulated_var_S)
+)
+
+comparison_part2
+```
+
+The simulated expected value and variance should be close to the theoretical values, but they may not be exactly the same because the simulation uses a finite number of observations. This supports the properties of sums of independent random variables: the expected values add, and the variances also add when the variables are independent.
+
+# Conditional Distributions – Discrete Case
+
+## a) Joint probability distribution
+
+For this part, I simulated data for 1,000 students. The variable `X` is the student's main study method: Notes, Videos, or Practice. The variable `Y` records whether the student passed or failed.
+
+The probability of passing is different for each study method. This makes the variables related in the simulation.
+
+```{r part3-data}
+n3 <- 1000
+
+Study_Method <- sample(
+  c("Notes", "Videos", "Practice"),
+  size = n3,
+  replace = TRUE,
+  prob = c(0.35, 0.30, 0.35)
+)
+
+pass_probability <- ifelse(
+  Study_Method == "Notes", 0.60,
+  ifelse(Study_Method == "Videos", 0.70, 0.85)
+)
+
+Passed <- ifelse(
+  rbinom(n3, size = 1, prob = pass_probability) == 1,
+  "Passed", "Failed"
+)
+
+part3_data <- data.frame(
+  Study_Method = Study_Method,
+  Result = Passed
+)
+
+head(part3_data)
+```
+
+I used a two-way table to show the joint counts and then converted the counts into joint probabilities.
+
+```{r part3-joint}
+joint_counts <- table(part3_data$Study_Method, part3_data$Result)
+joint_prob <- prop.table(joint_counts)
+
+joint_counts
+joint_prob
+```
+
+## b) Marginal probability distributions
+
+The marginal distributions are found by adding the joint probabilities across the rows or columns.
+
+```{r part3-marginals}
+marginal_study <- margin.table(joint_prob, margin = 1)
+marginal_result <- margin.table(joint_prob, margin = 2)
+
+marginal_study
+marginal_result
+```
+
+## c) Conditional distribution of study method given that the student passed
+
+I calculated the conditional probability distribution of `X` given that `Y = Passed`.
+
+\[
+P(X=x \mid Y=Passed)
+= \frac{P(X=x,\ Y=Passed)}{P(Y=Passed)}.
+\]
+
+```{r part3-conditional}
+conditional_study_given_passed <- prop.table(
+  joint_counts[, "Passed"]
+)
+
+conditional_study_given_passed
+```
+
+## d) Interpretation
+
+The conditional distribution shows the proportion of students in each study-method group among those who passed. Since the chance of passing was set differently for each study method, the conditional distribution is not expected to be the same as the marginal distribution of study method.
+
+In this simulated data, Practice is expected to make up a larger share of the students who passed because it was assigned the highest probability of passing. This shows how conditioning on the result changes the distribution of the study method.
+
+# Conditional Distributions – Continuous Case
+
+## a) Description of the variables
+
+For this part, I generated 1,000 observations of two continuous variables:
+
+- `Y` represents the number of hours a student studied, generated from a uniform distribution between 1 and 8 hours.
+- `X` represents the student's exam score. It is generated using the relationship \(X = 40 + 6Y + \epsilon\), where \(\epsilon\) is random noise from a normal distribution with mean 0 and standard deviation 7.
+
+This setup means that exam scores generally increase as study hours increase, but students with the same study hours can still have different scores.
+
+```{r part4-data}
+n4 <- 1000
+
+Y4 <- runif(n4, min = 1, max = 8)
+error <- rnorm(n4, mean = 0, sd = 7)
+X4 <- 40 + 6 * Y4 + error
+
+part4_data <- data.frame(
+  Exam_Score = X4,
+  Study_Hours = Y4
+)
+
+head(part4_data)
+```
+
+## b) Marginal and joint distributions
+
+I used histograms to examine the marginal distributions and a scatterplot to examine the joint distribution.
+
+```{r part4-distributions}
+par(mfrow = c(1, 2))
+
+hist(X4, probability = TRUE,
+     main = "Marginal Distribution of Exam Score",
+     xlab = "Exam Score",
+     col = "lightblue",
+     border = "white")
+lines(density(X4), lwd = 2)
+
+hist(Y4, probability = TRUE,
+     main = "Marginal Distribution of Study Hours",
+     xlab = "Study Hours",
+     col = "lightgreen",
+     border = "white")
+lines(density(Y4), lwd = 2)
+
+par(mfrow = c(1, 1))
+
+plot(Y4, X4,
+     main = "Study Hours and Exam Scores",
+     xlab = "Study Hours",
+     ylab = "Exam Score",
+     pch = 19,
+     col = "steelblue")
+```
+
+The scatterplot is used to see the overall relationship between study hours and exam scores. The histograms show the separate distributions of the two variables.
+
+## c) Empirical conditional distribution
+
+I selected students who studied between 5 and 7 hours. I then examined the distribution of their exam scores. This gives an empirical conditional distribution of `X` given that `Y` is between 5 and 7.
+
+```{r part4-conditional}
+selected_scores <- X4[Y4 >= 5 & Y4 <= 7]
+
+length(selected_scores)
+
+hist(selected_scores,
+     probability = TRUE,
+     main = "Exam Scores Given 5 to 7 Study Hours",
+     xlab = "Exam Score",
+     col = "lightblue",
+     border = "white")
+lines(density(selected_scores), lwd = 2)
+```
+
+I also compared the mean and standard deviation of the exam scores in the full sample with the scores in the selected group.
+
+```{r part4-summary}
+comparison_part4 <- data.frame(
+  Group = c("All students", "Students who studied 5 to 7 hours"),
+  Mean_Exam_Score = c(mean(X4), mean(selected_scores)),
+  SD_Exam_Score = c(sd(X4), sd(selected_scores))
+)
+
+comparison_part4
+```
+
+## d) Interpretation
+
+The conditional distribution includes only students whose study hours are between 5 and 7. Since the simulated exam score tends to increase with study hours, the selected group is expected to have a higher average exam score than the full sample.
+
+For continuous random variables, the conditional density is
+
+\[
+f_{X|Y}(x|y) = \frac{f_{X,Y}(x,y)}{f_Y(y)}.
+\]
+
+This means that the conditional density describes the distribution of `X` when the value of `Y` is known. In this simulation, I used an interval of study hours instead of one exact value, since an exact value has probability zero for a continuous random variable. The histogram and density curve show the empirical distribution of exam scores within that interval.
+
+# Conclusion
+
+The simulations helped demonstrate the main ideas in this assessment. In Part 1, two separately generated continuous variables were examined for independence. In Part 2, the simulated mean and variance of a sum were compared with their theoretical values. In Part 3, the conditional distribution of a discrete variable changed when the result was limited to students who passed. In Part 4, the conditional distribution of exam scores was examined for students who studied between 5 and 7 hours.
+
+Overall, the results show how joint, marginal, and conditional distributions describe relationships between random variables. They also show why independence matters when working with sums of random variables.
+
+# References
+
+No external datasets or sources were used. All data in this assessment were simulated in R.
